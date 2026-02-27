@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Debug Test</title>
+</head>
+<body>
+    <h1>API Debug Test</h1>
+    <button onclick="testAPI()">Test API</button>
+    <div id="results"></div>
+    
+    <script>
+        async function testAPI() {
+            console.log('Testing API...');
+            
+            const testData = {
+                patient_id: "DEBUG_TEST",
+                age: 45,
+                current_cbc: {
+                    wbc: 7.8,
+                    rbc: 4.3,
+                    hemoglobin: 12.8,
+                    platelets: 180,
+                    mcv: 87
+                },
+                clinical_notes: "Moderate fatigue and some bruising"
+            };
+            
+            try {
+                const response = await fetch('http://localhost:8000/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Error response:', errorText);
+                    document.getElementById('results').innerHTML = `ERROR: ${response.status} - ${errorText}`;
+                    return;
+                }
+                
+                const result = await response.json();
+                console.log('Success response:', result);
+                console.log('Result type:', typeof result);
+                console.log('Result keys:', Object.keys(result));
+                
+                document.getElementById('results').innerHTML = `
+                    <h3>✅ API Working!</h3>
+                    <p><strong>Risk Score:</strong> ${result.final_risk_score}</p>
+                    <p><strong>Risk Level:</strong> ${result.risk_level}</p>
+                    <p><strong>Interpretation:</strong> ${result.interpretation}</p>
+                    <p><strong>Component Scores:</strong></p>
+                    <ul>
+                        <li>ML Prediction: ${result.component_scores.ml_prediction}</li>
+                        <li>Trend Analysis: ${result.component_scores.trend_analysis}</li>
+                        <li>Symptom Analysis: ${result.component_scores.symptom_analysis}</li>
+                    </ul>
+                    <p><strong>Recommendations:</strong></p>
+                    <ul>
+                        ${result.recommendations.map(rec => `<li>${rec}</li>`).join('')}
+                    </ul>
+                `;
+                
+            } catch (error) {
+                console.error('Fetch error:', error);
+                document.getElementById('results').innerHTML = `CONNECTION ERROR: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

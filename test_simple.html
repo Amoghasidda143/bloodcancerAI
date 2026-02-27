@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBC Risk Test - Simple</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 10px 0; }
+        button:hover { background: #0056b3; }
+        .result { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .error { background: #f8d7da; color: #721c24; padding: 15px; border-radius: 4px; margin: 10px 0; }
+        .success { background: #d4edda; color: #155724; padding: 15px; border-radius: 4px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>CBC Risk Prediction - Simple Test</h1>
+    
+    <div class="form-group">
+        <label for="wbc">WBC (×10⁹/L):</label>
+        <input type="number" id="wbc" value="7.8" step="0.1">
+    </div>
+    
+    <div class="form-group">
+        <label for="rbc">RBC (×10¹²/L):</label>
+        <input type="number" id="rbc" value="4.3" step="0.1">
+    </div>
+    
+    <div class="form-group">
+        <label for="hemoglobin">Hemoglobin (g/dL):</label>
+        <input type="number" id="hemoglobin" value="12.8" step="0.1">
+    </div>
+    
+    <div class="form-group">
+        <label for="platelets">Platelets (×10⁹/L):</label>
+        <input type="number" id="platelets" value="180" step="1">
+    </div>
+    
+    <div class="form-group">
+        <label for="mcv">MCV (fL):</label>
+        <input type="number" id="mcv" value="87" step="1">
+    </div>
+    
+    <div class="form-group">
+        <label for="age">Age (years):</label>
+        <input type="number" id="age" value="45" step="1">
+    </div>
+    
+    <div class="form-group">
+        <label for="notes">Clinical Notes:</label>
+        <textarea id="notes" rows="3">Moderate fatigue and some bruising</textarea>
+    </div>
+    
+    <button onclick="testPrediction()">Predict Risk</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        async function testPrediction() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="result">Analyzing...</div>';
+            
+            const data = {
+                patient_id: "SIMPLE_TEST",
+                age: parseInt(document.getElementById('age').value),
+                current_cbc: {
+                    wbc: parseFloat(document.getElementById('wbc').value),
+                    rbc: parseFloat(document.getElementById('rbc').value),
+                    hemoglobin: parseFloat(document.getElementById('hemoglobin').value),
+                    platelets: parseFloat(document.getElementById('platelets').value),
+                    mcv: parseFloat(document.getElementById('mcv').value)
+                },
+                clinical_notes: document.getElementById('notes').value
+            };
+            
+            console.log('Sending data:', data);
+            
+            try {
+                const response = await fetch('http://localhost:8000/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    const error = await response.text();
+                    resultDiv.innerHTML = `<div class="error">Error: ${response.status} - ${error}</div>`;
+                    return;
+                }
+                
+                const result = await response.json();
+                console.log('Success:', result);
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <h3>✅ Prediction Complete!</h3>
+                        <p><strong>Risk Score:</strong> ${result.final_risk_score}</p>
+                        <p><strong>Risk Level:</strong> ${result.risk_level}</p>
+                        <p><strong>Interpretation:</strong> ${result.interpretation}</p>
+                        <p><strong>ML Score:</strong> ${result.component_scores.ml_prediction}</p>
+                        <p><strong>Symptom Score:</strong> ${result.component_scores.symptom_analysis}</p>
+                        <p><strong>Trend Score:</strong> ${result.component_scores.trend_analysis}</p>
+                        <p><strong>Recommendations:</strong></p>
+                        <ul>
+                            ${result.recommendations.map(r => `<li>${r}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `<div class="error">Connection Error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

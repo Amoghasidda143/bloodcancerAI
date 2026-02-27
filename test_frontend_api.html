@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Connection Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .loading { background-color: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <h1>API Connection Test</h1>
+    <button onclick="testAPI()">Test API Connection</button>
+    <div id="results"></div>
+
+    <script>
+        async function testAPI() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="test-result loading">Testing API connection...</div>';
+            
+            const testData = {
+                patient_id: "TEST_CONNECTION",
+                age: 45,
+                current_cbc: {
+                    wbc: 8.5,
+                    rbc: 4.2,
+                    hemoglobin: 12.8,
+                    platelets: 180,
+                    mcv: 87
+                },
+                clinical_notes: "Test connection for API"
+            };
+
+            try {
+                console.log('Sending request to: http://localhost:8000/predict');
+                
+                const response = await fetch('http://localhost:8000/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Error response:', errorText);
+                    resultsDiv.innerHTML = `<div class="test-result error">API Error: ${response.status} - ${errorText}</div>`;
+                    return;
+                }
+
+                const result = await response.json();
+                console.log('Success response:', result);
+                
+                resultsDiv.innerHTML = `
+                    <div class="test-result success">
+                        <h3>✅ API Connection Successful!</h3>
+                        <p><strong>Risk Score:</strong> ${result.final_risk_score}</p>
+                        <p><strong>Risk Level:</strong> ${result.risk_level}</p>
+                        <p><strong>Interpretation:</strong> ${result.interpretation}</p>
+                    </div>
+                `;
+                
+            } catch (error) {
+                console.error('Connection error:', error);
+                resultsDiv.innerHTML = `<div class="test-result error">❌ Connection Failed: ${error.message}</div>`;
+            }
+        }
+
+        // Auto-test on page load
+        window.onload = function() {
+            setTimeout(testAPI, 1000);
+        };
+    </script>
+</body>
+</html>

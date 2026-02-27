@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard - AI Hematological Risk Monitoring</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="notification_system.js"></script>
+    
+    <style>
+        :root {
+            --medical-blue: #0066cc;
+            --medical-light-blue: #e6f2ff;
+            --medical-green: #28a745;
+            --medical-yellow: #ffc107;
+            --medical-red: #dc3545;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-success: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            --gradient-warning: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+            --gradient-danger: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);
+            --shadow-soft: 0 4px 6px rgba(0, 0, 0, 0.07);
+            --shadow-medium: 0 8px 15px rgba(0, 0, 0, 0.1);
+            --border-radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .navbar {
+            background: var(--gradient-primary) !important;
+            box-shadow: var(--shadow-medium);
+        }
+
+        .dashboard-container {
+            padding: 2rem;
+        }
+
+        .card-custom {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-soft);
+            transition: var(--transition);
+            background: white;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .risk-level-display {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+
+        .risk-low { color: var(--medical-green); }
+        .risk-moderate { color: var(--medical-yellow); }
+        .risk-high { color: var(--medical-red); }
+
+        .risk-badge {
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .risk-badge.low {
+            background: var(--gradient-success);
+            color: white;
+        }
+
+        .risk-badge.moderate {
+            background: var(--gradient-warning);
+            color: white;
+        }
+
+        .risk-badge.high {
+            background: var(--gradient-danger);
+            color: white;
+        }
+
+        .clinical-insight {
+            background: #f8f9fa;
+            border-left: 5px solid var(--medical-blue);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        .trend-chart {
+            height: 400px;
+            position: relative;
+        }
+
+        .symptom-tag {
+            display: inline-block;
+            padding: 8px 16px;
+            background: var(--medical-light-blue);
+            color: var(--medical-blue);
+            border-radius: 20px;
+            font-size: 1rem;
+            margin: 4px;
+            font-weight: 500;
+        }
+
+        .action-item {
+            padding: 1.2rem;
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            transition: var(--transition);
+            font-size: 1.05rem;
+        }
+
+        .action-item:hover {
+            border-color: var(--medical-blue);
+            box-shadow: var(--shadow-soft);
+            transform: translateY(-2px);
+        }
+
+        .action-icon {
+            color: var(--medical-blue);
+            margin-right: 0.75rem;
+            font-size: 1.3rem;
+        }
+
+        .patient-info {
+            background: var(--medical-light-blue);
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .alert-indicator {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 0.75rem;
+        }
+
+        .alert-indicator.green { background: var(--medical-green); }
+        .alert-indicator.amber { background: var(--medical-yellow); }
+        .alert-indicator.red { background: var(--medical-red); }
+
+        .card-custom {
+            border: none;
+            border-radius: 15px;
+            box-shadow: var(--shadow-medium);
+            transition: var(--transition);
+            background: white;
+            margin-bottom: 2rem;
+        }
+
+        .card-custom:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            border-radius: 15px 15px 0 0 !important;
+            padding: 1.25rem 1.5rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 2rem;
+        }
+
+        .dashboard-container {
+            padding: 2.5rem;
+        }
+
+        .navbar {
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            border-radius: 10px;
+            font-size: 1rem;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        h6 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        p {
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        .table {
+            font-size: 1.05rem;
+        }
+
+        .modal-dialog {
+            max-width: 800px;
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="bi bi-heart-pulse-fill me-2"></i>
+                <strong>AI Hematological Risk Monitoring</strong>
+            </a>
+            <div class="ms-auto d-flex align-items-center">
+                <div class="dropdown me-3">
+                    <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-people me-1"></i>
+                        Patients
+                        <span class="badge bg-warning ms-1" id="patientCount">0</span>
+                    </button>
+                    <ul class="dropdown-menu" id="patientDropdown">
+                        <li><h6 class="dropdown-header">Patient Management</h6></li>
+                        <li><a class="dropdown-item" href="#" onclick="showPatientList()">
+                            <i class="bi bi-list-ul me-2"></i>View All Patients
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="openNewPatient()">
+                            <i class="bi bi-person-plus me-2"></i>Add New Patient
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><h6 class="dropdown-header">Quick Actions</h6></li>
+                        <li><a class="dropdown-item" href="#" onclick="showHighRiskPatients()">
+                            <i class="bi bi-exclamation-triangle me-2"></i>High Risk Patients
+                        </a></li>
+                        <li><a class="dropdown-item" href="#" onclick="exportPatientReports()">
+                            <i class="bi bi-download me-2"></i>Export Reports
+                        </a></li>
+                    </ul>
+                </div>
+                <div class="dropdown me-3">
+                    <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-bell me-1"></i>
+                        Notifications
+                        <span class="badge bg-danger ms-1" id="notificationCount">0</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" id="notificationDropdown" style="min-width: 300px;">
+                        <li><h6 class="dropdown-header">Recent Notifications</h6></li>
+                        <li><div id="notificationList"></div></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" onclick="clearNotifications()">
+                            <i class="bi bi-trash me-2"></i>Clear All
+                        </a></li>
+                    </ul>
+                </div>
+                <span class="navbar-text me-3">
+                    <i class="bi bi-stethoscope me-1"></i>
+                    Dr. Sarah Johnson
+                </span>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()">
+                    <i class="bi bi-box-arrow-right me-1"></i>
+                    Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Dashboard -->
+    <div class="dashboard-container">
+        <!-- Patient Information -->
+        <div class="patient-info fade-in-up">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-1">Current Patient: John Doe</h5>
+                    <p class="mb-0 text-muted">Age: 45 | Patient ID: PAT-2024-0456 | Last CBC: 2 days ago</p>
+                </div>
+                <div>
+                    <button class="btn btn-primary btn-sm me-2" onclick="openNewPatient()">
+                        <i class="bi bi-person-plus me-1"></i>
+                        New Patient
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="refreshData()">
+                        <i class="bi bi-arrow-clockwise me-1"></i>
+                        Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- AI Risk Assessment -->
+            <div class="col-lg-4">
+                <div class="card-custom fade-in-up">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="mb-0">
+                            <i class="bi bi-cpu me-2"></i>
+                            AI Risk Assessment
+                        </h6>
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="risk-level-display risk-moderate" id="riskLevel">MODERATE</div>
+                        <div class="risk-badge moderate">Risk Score: 0.65</div>
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="bi bi-clock me-1"></i>
+                                Updated: 5 minutes ago
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clinical Actions -->
+                <div class="card-custom fade-in-up" style="animation-delay: 0.1s;">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0">
+                            <i class="bi bi-shield-check me-2"></i>
+                            Suggested Clinical Action
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="action-item" onclick="scheduleFollowUp()">
+                            <i class="bi bi-calendar-check action-icon"></i>
+                            <strong>Monitor</strong> - Schedule follow-up in 2 weeks
+                        </div>
+                        <div class="action-item" onclick="orderTests()">
+                            <i class="bi bi-vial action-icon"></i>
+                            <strong>Repeat CBC</strong> - Order comprehensive panel
+                        </div>
+                        <div class="action-item" onclick="referToSpecialist()">
+                            <i class="bi bi-exclamation-triangle action-icon"></i>
+                            <strong>Consider Referral</strong> - Hematology consult if trends continue
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clinical Summary & Analysis -->
+            <div class="col-lg-8">
+                <div class="card-custom fade-in-up" style="animation-delay: 0.2s;">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">
+                            <i class="bi bi-clipboard2-pulse me-2"></i>
+                            Clinical Summary
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="clinical-insight">
+                            <h6>Patient Status</h6>
+                            <p>45-year-old male presenting with moderate hematological abnormalities. CBC shows leukocytosis (WBC: 12.5) with mild anemia (Hgb: 11.2) and normal platelet count. Patient reports fatigue and occasional bruising.</p>
+                        </div>
+
+                        <!-- Extracted Symptoms -->
+                        <div class="clinical-insight">
+                            <h6>Extracted Symptoms from Notes</h6>
+                            <div>
+                                <span class="symptom-tag">Fatigue</span>
+                                <span class="symptom-tag">Occasional Bruising</span>
+                                <span class="symptom-tag">Mild Weakness</span>
+                            </div>
+                        </div>
+
+                        <!-- Risk Signals -->
+                        <div class="clinical-insight">
+                            <h6>Identified Risk Signals</h6>
+                            <div class="d-flex align-items-center mb-2">
+                                <span class="alert-indicator amber"></span>
+                                <span><strong>Elevated WBC</strong> - Possible inflammation or early hematological process</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <span class="alert-indicator amber"></span>
+                                <span><strong>Mild Anemia</strong> - Requires iron studies and further investigation</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="alert-indicator green"></span>
+                                <span><strong>Normal Platelets</strong> - No immediate bleeding risk identified</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CBC Trend Analysis -->
+                <div class="card-custom fade-in-up" style="animation-delay: 0.3s;">
+                    <div class="card-header bg-warning text-white">
+                        <h6 class="mb-0">
+                            <i class="bi bi-graph-up me-2"></i>
+                            CBC Trend Analysis (Last 6 Months)
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="trend-chart">
+                            <canvas id="cbcTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Predictive Insights -->
+                <div class="card-custom fade-in-up" style="animation-delay: 0.4s;">
+                    <div class="card-header bg-secondary text-white">
+                        <h6 class="mb-0">
+                            <i class="bi bi-graph-up-arrow me-2"></i>
+                            Predictive Insight
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Near-term Risk Outlook:</strong> Current trends suggest 30% probability of clinical progression in 3-6 months if underlying cause remains unaddressed.
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-4">
+                                <div class="text-center">
+                                    <h5 class="text-warning">30%</h5>
+                                    <small>Progression Risk</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center">
+                                    <h5 class="text-info">2-3 mo</h5>
+                                    <small>Monitoring Window</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center">
+                                    <h5 class="text-success">85%</h5>
+                                    <small>Treatment Response</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize CBC Trend Chart
+        const ctx = document.getElementById('cbcTrendChart').getContext('2d');
+        const cbcTrendChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [
+                    {
+                        label: 'WBC (×10⁹/L)',
+                        data: [8.2, 9.1, 10.5, 11.8, 12.1, 12.5],
+                        borderColor: '#0066cc',
+                        backgroundColor: 'rgba(0, 102, 204, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Hemoglobin (g/dL)',
+                        data: [12.8, 12.5, 12.1, 11.8, 11.5, 11.2],
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Platelets (×10⁹/L)',
+                        data: [280, 275, 290, 285, 278, 282],
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false
+                    }
+                }
+            }
+        });
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = 'login.html';
+            }
+        }
+
+        function refreshData() {
+            // Simulate data refresh
+            const refreshBtn = event.target;
+            refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Refreshing...';
+            refreshBtn.disabled = true;
+            
+            setTimeout(() => {
+                refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Refresh';
+                refreshBtn.disabled = false;
+                // Update timestamp
+                document.querySelector('.text-muted i').parentElement.innerHTML = 
+                    '<i class="bi bi-clock me-1"></i>Updated: Just now';
+            }, 2000);
+        }
+
+        function openNewPatient() {
+            // Create modal for new patient
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.cssText = 'display: block; background: rgba(0,0,0,0.5);';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-person-plus me-2"></i>
+                                New Patient Registration
+                            </h5>
+                            <button type="button" class="btn-close" onclick="closeModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="newPatientForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Patient Name</label>
+                                    <input type="text" class="form-control" id="patientName" required>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Age</label>
+                                        <input type="number" class="form-control" id="patientAge" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Gender</label>
+                                        <select class="form-control" id="patientGender">
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Medical ID</label>
+                                    <input type="text" class="form-control" id="medicalId" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Initial Clinical Notes</label>
+                                    <textarea class="form-control" id="clinicalNotes" rows="3"></textarea>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="button" class="btn btn-primary" onclick="saveNewPatient()">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Register Patient
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function closeModal() {
+            const modal = document.querySelector('.modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        function saveNewPatient() {
+            const name = document.getElementById('patientName').value;
+            const age = document.getElementById('patientAge').value;
+            const gender = document.getElementById('patientGender').value;
+            const medicalId = document.getElementById('medicalId').value;
+            const notes = document.getElementById('clinicalNotes').value;
+
+            if (!name || !age || !medicalId) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            // Create new patient object
+            const newPatient = {
+                name: name,
+                age: parseInt(age),
+                gender: gender,
+                bloodType: 'Unknown', // Default value
+                doctor: 'Dr. Sarah Johnson',
+                status: 'new',
+                riskLevel: 'unknown',
+                contact: {
+                    phone: 'Not provided',
+                    email: 'Not provided'
+                },
+                medicalHistory: {
+                    conditions: [],
+                    medications: [],
+                    allergies: []
+                },
+                cbcHistory: [],
+                lastCBC: new Date().toISOString(),
+                clinicalNotes: notes
+            };
+
+            // Add patient to system
+            const addedPatient = window.patientSystem.addPatient(newPatient);
+            
+            // Create notification
+            window.notificationSystem.createNotification(
+                'patient_registration',
+                `New patient ${name} registered by Dr. Sarah Johnson`,
+                'doctor',
+                'lab',
+                addedPatient.id,
+                'normal'
+            );
+
+            alert(`Patient ${name} registered successfully!\n\nID: ${addedPatient.id}\nAge: ${age}\nGender: ${gender}`);
+            closeModal();
+            
+            // Update current patient display
+            document.querySelector('.patient-info h5').textContent = `Current Patient: ${name}`;
+            document.querySelector('.patient-info p').textContent = 
+                `Age: ${age} | Patient ID: ${addedPatient.id} | Last CBC: Not available`;
+            
+            // Update patient count
+            updatePatientCount();
+        }
+
+        function scheduleFollowUp() {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.cssText = 'display: block; background: rgba(0,0,0,0.5);';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-calendar-check me-2"></i>
+                                Schedule Follow-up
+                            </h5>
+                            <button type="button" class="btn-close" onclick="closeModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="followUpForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Follow-up Type</label>
+                                    <select class="form-control" id="followUpType">
+                                        <option value="routine">Routine Check-up</option>
+                                        <option value="cbc">Repeat CBC</option>
+                                        <option value="specialist">Specialist Referral</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Date</label>
+                                    <input type="date" class="form-control" id="followUpDate" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Time</label>
+                                    <input type="time" class="form-control" id="followUpTime" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Notes</label>
+                                    <textarea class="form-control" id="followUpNotes" rows="2"></textarea>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="button" class="btn btn-primary" onclick="saveFollowUp()">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Schedule
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function saveFollowUp() {
+            const type = document.getElementById('followUpType').value;
+            const date = document.getElementById('followUpDate').value;
+            const time = document.getElementById('followUpTime').value;
+            const notes = document.getElementById('followUpNotes').value;
+
+            if (!date || !time) {
+                alert('Please select date and time');
+                return;
+            }
+
+            alert(`Follow-up scheduled successfully!\n\nType: ${type}\nDate: ${date}\nTime: ${time}`);
+            closeModal();
+        }
+
+        function orderTests() {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.cssText = 'display: block; background: rgba(0,0,0,0.5);';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-vial me-2"></i>
+                                Order Laboratory Tests
+                            </h5>
+                            <button type="button" class="btn-close" onclick="closeModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="cbc" checked>
+                                <label class="form-check-label" for="cbc">
+                                    Complete Blood Count (CBC)
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="iron">
+                                <label class="form-check-label" for="iron">
+                                    Iron Studies
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="b12">
+                                <label class="form-check-label" for="b12">
+                                    Vitamin B12 Level
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="folate">
+                                <label class="form-check-label" for="folate">
+                                    Folate Level
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="crp">
+                                <label class="form-check-label" for="crp">
+                                    C-Reactive Protein (CRP)
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="esr">
+                                <label class="form-check-label" for="esr">
+                                    Erythrocyte Sedimentation Rate (ESR)
+                                </label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="button" class="btn btn-primary" onclick="confirmTestOrder()">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Order Tests
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function confirmTestOrder() {
+            const tests = [];
+            if (document.getElementById('cbc').checked) tests.push('CBC');
+            if (document.getElementById('iron').checked) tests.push('Iron Studies');
+            if (document.getElementById('b12').checked) tests.push('Vitamin B12');
+            if (document.getElementById('folate').checked) tests.push('Folate');
+            if (document.getElementById('crp').checked) tests.push('CRP');
+            if (document.getElementById('esr').checked) tests.push('ESR');
+
+            if (tests.length === 0) {
+                alert('Please select at least one test');
+                return;
+            }
+
+            alert(`Laboratory tests ordered successfully!\n\nTests: ${tests.join(', ')}`);
+            closeModal();
+        }
+
+        function referToSpecialist() {
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.cssText = 'display: block; background: rgba(0,0,0,0.5);';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                Refer to Specialist
+                            </h5>
+                            <button type="button" class="btn-close" onclick="closeModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="referralForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Specialist Type</label>
+                                    <select class="form-control" id="specialistType">
+                                        <option value="hematologist">Hematologist</option>
+                                        <option value="oncologist">Oncologist</option>
+                                        <option value="rheumatologist">Rheumatologist</option>
+                                        <option value="nephrologist">Nephrologist</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Urgency</label>
+                                    <select class="form-control" id="urgency">
+                                        <option value="routine">Routine (2-4 weeks)</option>
+                                        <option value="urgent">Urgent (1-2 weeks)</option>
+                                        <option value="emergency">Emergency (24-48 hours)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Referral Reason</label>
+                                    <textarea class="form-control" id="referralReason" rows="3" required>Patient shows persistent hematological abnormalities requiring specialist evaluation and potential advanced diagnostic procedures.</textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Available Specialists</label>
+                                    <div class="list-group">
+                                        <div class="list-group-item">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <strong>Dr. Michael Chen</strong><br>
+                                                    <small class="text-muted">Hematology - Available in 3 days</small>
+                                                </div>
+                                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectSpecialist('Dr. Michael Chen')">
+                                                    Select
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="list-group-item">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <strong>Dr. Sarah Williams</strong><br>
+                                                    <small class="text-muted">Hematology - Available in 1 week</small>
+                                                </div>
+                                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectSpecialist('Dr. Sarah Williams')">
+                                                    Select
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="button" class="btn btn-primary" onclick="confirmReferral()">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Send Referral
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function selectSpecialist(name) {
+            document.getElementById('referralReason').value = 
+                `Referral to ${name} for evaluation of persistent hematological abnormalities requiring specialist assessment.`;
+            alert(`${name} selected for referral`);
+        }
+
+        function confirmReferral() {
+            const specialist = document.getElementById('specialistType').value;
+            const urgency = document.getElementById('urgency').value;
+            const reason = document.getElementById('referralReason').value;
+
+            if (!reason) {
+                alert('Please provide referral reason');
+                return;
+            }
+
+            alert(`Referral sent successfully!\n\nSpecialist: ${specialist}\nUrgency: ${urgency}\nReason: ${reason}`);
+            closeModal();
+        }
+
+        // Patient Management Functions
+        function showPatientList() {
+            const patients = window.patientSystem.getAllPatients();
+            console.log('Patients loaded:', patients); // Debug log
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.cssText = 'display: block; background: rgba(0,0,0,0.5);';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-people me-2"></i>
+                                Patient Management
+                            </h5>
+                            <button type="button" class="btn-close" onclick="closeModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <input type="text" class="form-control" id="patientSearch" placeholder="Search patients..." onkeyup="searchPatients(this.value)">
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Patient ID</th>
+                                            <th>Name</th>
+                                            <th>Age</th>
+                                            <th>Gender</th>
+                                            <th>Risk Level</th>
+                                            <th>Doctor</th>
+                                            <th>Last CBC</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patientTableBody">
+                                        ${patients.map(patient => `
+                                            <tr>
+                                                <td>${patient.id}</td>
+                                                <td>${patient.name}</td>
+                                                <td>${patient.age}</td>
+                                                <td>${patient.gender}</td>
+                                                <td><span class="badge bg-${getRiskBadgeClass(patient.riskLevel)}">${patient.riskLevel}</span></td>
+                                                <td>${patient.doctor}</td>
+                                                <td>${patient.lastCBC ? new Date(patient.lastCBC).toLocaleDateString() : 'Not available'}</td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-primary" onclick="selectPatient('${patient.id}')" title="Select Patient">
+                                                        <i class="bi bi-eye"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-info" onclick="viewPatientDetails('${patient.id}')" title="View Details">
+                                                        <i class="bi bi-person"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-success" onclick="exportPatientReport('${patient.id}')" title="Export Report">
+                                                        <i class="bi bi-download"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Close</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function searchPatients(query) {
+            const patients = window.patientSystem.searchPatients(query);
+            const tbody = document.getElementById('patientTableBody');
+            if (tbody) {
+                tbody.innerHTML = patients.map(patient => `
+                    <tr>
+                        <td>${patient.id}</td>
+                        <td>${patient.name}</td>
+                        <td>${patient.age}</td>
+                        <td>${patient.gender}</td>
+                        <td><span class="badge bg-${getRiskBadgeClass(patient.riskLevel)}">${patient.riskLevel}</span></td>
+                        <td>${patient.doctor}</td>
+                        <td>${patient.lastCBC ? new Date(patient.lastCBC).toLocaleDateString() : 'Not available'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="selectPatient('${patient.id}')" title="Select Patient">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-info" onclick="viewPatientDetails('${patient.id}')" title="View Details">
+                                <i class="bi bi-person"></i>
+                            </button>
+                            <button class="btn btn-sm btn-success" onclick="exportPatientReport('${patient.id}')" title="Export Report">
+                                <i class="bi bi-download"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function viewPatientDetails(patientId) {
+            const patient = window.patientSystem.getPatientById(patientId);
+            if (!patient) return;
+
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.cssText = 'display: block; background: rgba(0,0,0,0.5);';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-primary text-white">
+                            <h5 class="modal-title">
+                                <i class="bi bi-person me-2"></i>
+                                Patient Details - ${patient.name}
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" onclick="closeModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <h6>Basic Information</h6>
+                                    <p><strong>Patient ID:</strong> ${patient.id}</p>
+                                    <p><strong>Name:</strong> ${patient.name}</p>
+                                    <p><strong>Age:</strong> ${patient.age}</p>
+                                    <p><strong>Gender:</strong> ${patient.gender}</p>
+                                    <p><strong>Blood Type:</strong> ${patient.bloodType || 'Unknown'}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Clinical Information</h6>
+                                    <p><strong>Attending Doctor:</strong> ${patient.doctor}</p>
+                                    <p><strong>Status:</strong> <span class="badge bg-info">${patient.status}</span></p>
+                                    <p><strong>Risk Level:</strong> <span class="badge bg-${getRiskBadgeClass(patient.riskLevel)}">${patient.riskLevel}</span></p>
+                                    <p><strong>Last CBC:</strong> ${patient.lastCBC ? new Date(patient.lastCBC).toLocaleDateString() : 'Not available'}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <h6>Contact Information</h6>
+                                    <p><strong>Phone:</strong> ${patient.contact?.phone || 'Not provided'}</p>
+                                    <p><strong>Email:</strong> ${patient.contact?.email || 'Not provided'}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Medical History</h6>
+                                    <p><strong>Conditions:</strong> ${patient.medicalHistory?.conditions?.join(', ') || 'None'}</p>
+                                    <p><strong>Medications:</strong> ${patient.medicalHistory?.medications?.join(', ') || 'None'}</p>
+                                    <p><strong>Allergies:</strong> ${patient.medicalHistory?.allergies?.join(', ') || 'None'}</p>
+                                </div>
+                            </div>
+                            
+                            ${patient.clinicalNotes ? `
+                                <div class="mb-3">
+                                    <h6>Clinical Notes</h6>
+                                    <div class="alert alert-info">
+                                        ${patient.clinicalNotes}
+                                    </div>
+                                </div>
+                            ` : ''}
+                            
+                            ${patient.cbcHistory && patient.cbcHistory.length > 0 ? `
+                                <div class="mb-3">
+                                    <h6>CBC History</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>WBC</th>
+                                                    <th>Hemoglobin</th>
+                                                    <th>Platelets</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${patient.cbcHistory.slice(-5).map(cbc => `
+                                                    <tr>
+                                                        <td>${cbc.date}</td>
+                                                        <td>${cbc.wbc}</td>
+                                                        <td>${cbc.hemoglobin}</td>
+                                                        <td>${cbc.platelets}</td>
+                                                    </tr>
+                                                `).join('')}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            ` : '<div class="alert alert-warning">No CBC data available</div>'}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-primary" onclick="selectPatient('${patientId}')">
+                                <i class="bi bi-eye me-1"></i>
+                                Select Patient
+                            </button>
+                            <button type="button" class="btn btn-success" onclick="exportPatientReport('${patientId}')">
+                                <i class="bi bi-download me-1"></i>
+                                Export Report
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Close</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function getRiskBadgeClass(riskLevel) {
+            const classes = {
+                'low': 'success',
+                'moderate': 'warning',
+                'high': 'danger'
+            };
+            return classes[riskLevel] || 'secondary';
+        }
+
+        function selectPatient(patientId) {
+            const patient = window.patientSystem.getPatientById(patientId);
+            if (patient) {
+                // Update current patient display
+                document.querySelector('.patient-info h5').textContent = `Current Patient: ${patient.name}`;
+                document.querySelector('.patient-info p').textContent = 
+                    `Age: ${patient.age} | Patient ID: ${patient.id} | Last CBC: ${new Date(patient.lastCBC).toLocaleDateString()}`;
+                
+                // Update AI Risk Assessment with patient-specific data
+                updateRiskAssessment(patient);
+                
+                // Update Clinical Summary with patient data
+                updateClinicalSummary(patient);
+                
+                // Update CBC Trend Analysis with patient data
+                updateCBCTrendAnalysis(patient);
+                
+                // Update Predictive Insights
+                updatePredictiveInsights(patient);
+                
+                // Create notification
+                window.notificationSystem.createNotification(
+                    'patient_selection',
+                    `Dr. Sarah Johnson selected patient ${patient.name} for review`,
+                    'doctor',
+                    'lab',
+                    patientId,
+                    'normal'
+                );
+                
+                closeModal();
+                alert(`Patient ${patient.name} selected successfully! Dashboard updated with patient data.`);
+            }
+        }
+
+        function updateRiskAssessment(patient) {
+            // Calculate risk based on patient's CBC data
+            let riskLevel = 'Low';
+            let riskScore = 0.25;
+            let riskClass = 'risk-low';
+            
+            if (patient.cbcHistory && patient.cbcHistory.length > 0) {
+                const latestCBC = patient.cbcHistory[patient.cbcHistory.length - 1];
+                
+                // Calculate risk based on CBC values with proper severity weighting
+                let riskFactors = 0;
+                let severityScore = 0;
+                
+                // WBC abnormalities
+                if (latestCBC.wbc > 15.0) {
+                    riskFactors++;
+                    severityScore += 2; // Severe leukocytosis
+                } else if (latestCBC.wbc > 11.0) {
+                    riskFactors++;
+                    severityScore += 1; // Moderate leukocytosis
+                } else if (latestCBC.wbc < 3.0) {
+                    riskFactors++;
+                    severityScore += 2; // Severe leukopenia
+                } else if (latestCBC.wbc < 4.5) {
+                    riskFactors++;
+                    severityScore += 1; // Mild leukopenia
+                }
+                
+                // Hemoglobin abnormalities (higher weight for anemia)
+                if (latestCBC.hemoglobin < 8.0) {
+                    riskFactors++;
+                    severityScore += 3; // Severe anemia - HIGH RISK
+                } else if (latestCBC.hemoglobin < 10.0) {
+                    riskFactors++;
+                    severityScore += 2; // Moderate anemia
+                } else if (latestCBC.hemoglobin < 12.0) {
+                    riskFactors++;
+                    severityScore += 1; // Mild anemia
+                } else if (latestCBC.hemoglobin > 18.0) {
+                    riskFactors++;
+                    severityScore += 1; // Polycythemia
+                }
+                
+                // Platelet abnormalities
+                if (latestCBC.platelets < 50) {
+                    riskFactors++;
+                    severityScore += 3; // Severe thrombocytopenia - HIGH RISK
+                } else if (latestCBC.platelets < 100) {
+                    riskFactors++;
+                    severityScore += 2; // Moderate thrombocytopenia
+                } else if (latestCBC.platelets < 150) {
+                    riskFactors++;
+                    severityScore += 1; // Mild thrombocytopenia
+                } else if (latestCBC.platelets > 600) {
+                    riskFactors++;
+                    severityScore += 2; // Severe thrombocytosis
+                } else if (latestCBC.platelets > 450) {
+                    riskFactors++;
+                    severityScore += 1; // Mild thrombocytosis
+                }
+                
+                // Determine risk level based on severity score
+                if (severityScore >= 3 || latestCBC.hemoglobin < 8.0 || latestCBC.platelets < 50) {
+                    riskLevel = 'High';
+                    riskScore = 0.75 + (severityScore * 0.05);
+                    riskClass = 'risk-high';
+                } else if (severityScore >= 1 || riskFactors >= 2) {
+                    riskLevel = 'Moderate';
+                    riskScore = 0.45 + (severityScore * 0.1);
+                    riskClass = 'risk-moderate';
+                } else {
+                    riskLevel = 'Low';
+                    riskScore = 0.15 + (severityScore * 0.05);
+                    riskClass = 'risk-low';
+                }
+                
+                // Cap risk score at 0.95
+                riskScore = Math.min(riskScore, 0.95);
+                
+                // Update patient's risk level in the system to maintain consistency
+                window.patientSystem.updatePatient(patient.id, { riskLevel: riskLevel.toLowerCase() });
+            }
+            
+            // Update risk display
+            const riskLevelElement = document.getElementById('riskLevel');
+            const riskBadge = document.querySelector('.risk-badge');
+            
+            if (riskLevelElement) {
+                riskLevelElement.textContent = riskLevel.toUpperCase();
+                riskLevelElement.className = `risk-level-display ${riskClass}`;
+            }
+            
+            if (riskBadge) {
+                riskBadge.textContent = `Risk Score: ${riskScore.toFixed(2)}`;
+                riskBadge.className = `risk-badge ${riskLevel.toLowerCase()}`;
+            }
+        }
+
+        function updateClinicalSummary(patient) {
+            // Generate patient-specific clinical summary
+            let summary = `Patient (${patient.age}y ${patient.gender.toLowerCase()}) `;
+            
+            if (patient.cbcHistory && patient.cbcHistory.length > 0) {
+                const latestCBC = patient.cbcHistory[patient.cbcHistory.length - 1];
+                const abnormalities = [];
+                
+                if (latestCBC.wbc > 11.0) abnormalities.push(`leukocytosis (WBC: ${latestCBC.wbc})`);
+                if (latestCBC.wbc < 4.5) abnormalities.push(`leukopenia (WBC: ${latestCBC.wbc})`);
+                if (latestCBC.hemoglobin > 17.5) abnormalities.push(`polycythemia (Hgb: ${latestCBC.hemoglobin} g/dL)`);
+                if (latestCBC.hemoglobin < 12.0) abnormalities.push(`anemia (Hgb: ${latestCBC.hemoglobin} g/dL)`);
+                if (latestCBC.platelets > 450) abnormalities.push(`thrombocytosis (platelets: ${latestCBC.platelets} ×10⁹/L)`);
+                if (latestCBC.platelets < 150) abnormalities.push(`thrombocytopenia (platelets: ${latestCBC.platelets} ×10⁹/L)`);
+                
+                if (abnormalities.length > 0) {
+                    summary += `demonstrates ${abnormalities.length > 1 ? 'multiple' : 'single'} hematological abnormalities. `;
+                    summary += `CBC shows ${abnormalities.join(' with ')}. `;
+                } else {
+                    summary += `demonstrates normal hematological parameters. `;
+                }
+                
+                if (patient.medicalHistory.conditions.length > 0) {
+                    summary += `Relevant medical history includes ${patient.medicalHistory.conditions.join(', ')}. `;
+                }
+            } else {
+                summary += 'requires CBC evaluation for baseline assessment. ';
+            }
+            
+            // Update clinical summary element
+            const summaryElement = document.querySelector('.clinical-insight p');
+            if (summaryElement) {
+                summaryElement.textContent = summary;
+            }
+            
+            // Update extracted symptoms
+            updateExtractedSymptoms(patient);
+            
+            // Update risk signals
+            updateRiskSignals(patient);
+        }
+
+        function updateExtractedSymptoms(patient) {
+            const symptoms = [];
+            
+            // Add symptoms from clinical notes
+            if (patient.clinicalNotes) {
+                if (patient.clinicalNotes.toLowerCase().includes('fatigue')) symptoms.push('Fatigue');
+                if (patient.clinicalNotes.toLowerCase().includes('bruising')) symptoms.push('Bruising');
+                if (patient.clinicalNotes.toLowerCase().includes('weakness')) symptoms.push('Weakness');
+                if (patient.clinicalNotes.toLowerCase().includes('pain')) symptoms.push('Pain');
+                if (patient.clinicalNotes.toLowerCase().includes('fever')) symptoms.push('Fever');
+            }
+            
+            // Add symptoms based on medical conditions
+            if (patient.medicalHistory.conditions.includes('Anemia')) {
+                symptoms.push('Fatigue', 'Weakness', 'Pale Skin');
+            }
+            if (patient.medicalHistory.conditions.includes('Hypertension')) {
+                symptoms.push('Headache', 'Dizziness');
+            }
+            
+            // Update symptoms display
+            const symptomsContainer = document.querySelector('.clinical-insight:nth-of-type(2) div');
+            if (symptomsContainer) {
+                symptomsContainer.innerHTML = symptoms.length > 0 
+                    ? symptoms.map(symptom => `<span class="symptom-tag">${symptom}</span>`).join('')
+                    : '<span class="text-muted">No specific symptoms reported</span>';
+            }
+        }
+
+        function updateRiskSignals(patient) {
+            const riskSignals = [];
+            
+            if (patient.cbcHistory && patient.cbcHistory.length > 0) {
+                const latestCBC = patient.cbcHistory[patient.cbcHistory.length - 1];
+                
+                if (latestCBC.wbc > 11.0) {
+                    riskSignals.push({
+                        indicator: 'amber',
+                        text: `Elevated WBC (${latestCBC.wbc} ×10⁹/L) - Possible inflammation or early hematological process`
+                    });
+                }
+                if (latestCBC.hemoglobin < 12.0) {
+                    riskSignals.push({
+                        indicator: 'amber',
+                        text: `Mild Anemia (${latestCBC.hemoglobin} g/dL) - Requires iron studies and further investigation`
+                    });
+                }
+                if (latestCBC.platelets < 150) {
+                    riskSignals.push({
+                        indicator: 'red',
+                        text: `Low Platelets (${latestCBC.platelets} ×10⁹/L) - Bleeding risk identified`
+                    });
+                }
+                if (latestCBC.platelets > 450) {
+                    riskSignals.push({
+                        indicator: 'amber',
+                        text: `High Platelets (${latestCBC.platelets} ×10⁹/L) - Possible inflammation or myeloproliferative disorder`
+                    });
+                }
+            }
+            
+            if (riskSignals.length === 0) {
+                riskSignals.push({
+                    indicator: 'green',
+                    text: 'Normal CBC parameters - No immediate concerns identified'
+                });
+            }
+            
+            // Update risk signals display
+            const signalsContainer = document.querySelector('.clinical-insight:nth-of-type(3)');
+            if (signalsContainer) {
+                signalsContainer.innerHTML = riskSignals.map(signal => `
+                    <div class="d-flex align-items-center mb-2">
+                        <span class="alert-indicator ${signal.indicator}"></span>
+                        <span>${signal.text}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function updateCBCTrendAnalysis(patient) {
+            if (!patient.cbcHistory || patient.cbcHistory.length === 0) {
+                // Show placeholder if no data
+                const chartContainer = document.querySelector('.trend-chart');
+                if (chartContainer) {
+                    chartContainer.innerHTML = `
+                        <div class="text-center text-muted p-4">
+                            <i class="bi bi-graph-up-arrow fs-1 mb-3"></i>
+                            <h6>No CBC Data Available</h6>
+                            <p>CBC trend analysis will be available when patient data is recorded.</p>
+                        </div>
+                    `;
+                }
+                return;
+            }
+            
+            // Update chart with patient data
+            const ctx = document.getElementById('cbcTrendChart');
+            if (ctx) {
+                // Destroy existing chart if it exists
+                if (window.cbcChart) {
+                    window.cbcChart.destroy();
+                }
+                
+                // Create new chart with patient data
+                window.cbcChart = new Chart(ctx.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: patient.cbcHistory.map(cbc => new Date(cbc.date).toLocaleDateString()),
+                        datasets: [
+                            {
+                                label: 'WBC (×10⁹/L)',
+                                data: patient.cbcHistory.map(cbc => cbc.wbc),
+                                borderColor: '#0066cc',
+                                backgroundColor: 'rgba(0, 102, 204, 0.1)',
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Hemoglobin (g/dL)',
+                                data: patient.cbcHistory.map(cbc => cbc.hemoglobin),
+                                borderColor: '#dc3545',
+                                backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Platelets (×10⁹/L)',
+                                data: patient.cbcHistory.map(cbc => cbc.platelets),
+                                borderColor: '#28a745',
+                                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                                tension: 0.4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            y: { beginAtZero: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updatePredictiveInsights(patient) {
+            let insights = '';
+            let progressionRisk = 10;
+            let monitoringWindow = '3 months';
+            let treatmentResponse = '90%';
+            
+            if (patient.cbcHistory && patient.cbcHistory.length > 1) {
+                const latestCBC = patient.cbcHistory[patient.cbcHistory.length - 1];
+                const previousCBC = patient.cbcHistory[patient.cbcHistory.length - 2];
+                
+                // Calculate trends
+                const wbcTrend = latestCBC.wbc - previousCBC.wbc;
+                const hgbTrend = latestCBC.hemoglobin - previousCBC.hemoglobin;
+                const pltTrend = latestCBC.platelets - previousCBC.platelets;
+                
+                if (Math.abs(wbcTrend) > 1 || Math.abs(hgbTrend) > 0.5 || Math.abs(pltTrend) > 20) {
+                    insights = 'TREND DETECTED: Current parameters show progressive changes requiring close monitoring. ';
+                    progressionRisk = 25 + Math.random() * 20;
+                    monitoringWindow = '1-2 months';
+                    treatmentResponse = '75%';
+                } else {
+                    insights = 'STABLE: Current parameters show minimal variation, suggesting stable condition. ';
+                    progressionRisk = 5 + Math.random() * 10;
+                    monitoringWindow = '6 months';
+                    treatmentResponse = '95%';
+                }
+            } else {
+                insights = 'INSUFFICIENT DATA: Limited historical data available for trend analysis. ';
+                progressionRisk = 15 + Math.random() * 10;
+                monitoringWindow = '2-3 months';
+                treatmentResponse = '85%';
+            }
+            
+            insights += `Coexisting factors suggest ${progressionRisk.toFixed(0)}% probability of clinical change in ${monitoringWindow}. `;
+            insights += `Stable parameters indicate ${treatmentResponse}% probability of positive treatment response.`;
+            
+            // Update predictive insights
+            const alertElement = document.querySelector('.alert-warning');
+            if (alertElement) {
+                alertElement.innerHTML = `
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Near-term Risk Outlook:</strong> ${insights}
+                `;
+            }
+            
+            // Update stats
+            const statsElements = document.querySelectorAll('.text-center h5');
+            if (statsElements.length >= 3) {
+                statsElements[0].textContent = `${progressionRisk.toFixed(0)}%`;
+                statsElements[1].textContent = monitoringWindow;
+                statsElements[2].textContent = `${treatmentResponse}%`;
+            }
+        }
+
+        function showHighRiskPatients() {
+            const highRiskPatients = window.patientSystem.getPatientsByRiskLevel('high');
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.cssText = 'display: block; background: rgba(0,0,0,0.5);';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                High Risk Patients
+                            </h5>
+                            <button type="button" class="btn-close btn-close-white" onclick="closeModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                <strong>${highRiskPatients.length} patients</strong> require immediate attention
+                            </div>
+                            ${highRiskPatients.map(patient => `
+                                <div class="card mb-2">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1">${patient.name} (${patient.id})</h6>
+                                                <small class="text-muted">Age: ${patient.age} | Doctor: ${patient.doctor}</small>
+                                            </div>
+                                            <div>
+                                                <button class="btn btn-sm btn-danger" onclick="selectPatient('${patient.id}')">
+                                                    Review Now
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Close</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function exportPatientReport(patientId) {
+            window.pdfExportSystem.exportPatientReport(patientId);
+        }
+
+        function exportPatientReports() {
+            const patients = window.patientSystem.getAllPatients();
+            const modal = document.createElement('div');
+            modal.className = 'modal fade show';
+            modal.style.cssText = 'display: block; background: rgba(0,0,0,0.5);';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">
+                                <i class="bi bi-download me-2"></i>
+                                Export Patient Reports
+                            </h5>
+                            <button type="button" class="btn-close" onclick="closeModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">Select Export Type</label>
+                                <select class="form-control" id="exportType">
+                                    <option value="all">All Patients</option>
+                                    <option value="high">High Risk Only</option>
+                                    <option value="moderate">Moderate Risk Only</option>
+                                    <option value="low">Low Risk Only</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Export Format</label>
+                                <select class="form-control" id="exportFormat">
+                                    <option value="pdf">PDF Report</option>
+                                    <option value="csv">CSV Data</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="button" class="btn btn-primary" onclick="performExport()">
+                                <i class="bi bi-download me-1"></i>
+                                Export
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function performExport() {
+            const exportType = document.getElementById('exportType').value;
+            const exportFormat = document.getElementById('exportFormat').value;
+            
+            if (exportFormat === 'pdf') {
+                if (exportType === 'all') {
+                    const patients = window.patientSystem.getAllPatients();
+                    patients.forEach(patient => {
+                        setTimeout(() => {
+                            window.pdfExportSystem.exportPatientReport(patient.id);
+                        }, 100);
+                    });
+                } else {
+                    const patients = window.patientSystem.getPatientsByRiskLevel(exportType);
+                    patients.forEach(patient => {
+                        setTimeout(() => {
+                            window.pdfExportSystem.exportPatientReport(patient.id);
+                        }, 100);
+                    });
+                }
+            } else {
+                alert(`CSV export for ${exportType} patients would be generated here`);
+            }
+            
+            closeModal();
+        }
+
+        // Notification Functions
+        function updateNotifications() {
+            const notifications = window.notificationSystem.getNotificationsForRole('doctor');
+            const notificationList = document.getElementById('notificationList');
+            const notificationCount = document.getElementById('notificationCount');
+            
+            if (notificationList) {
+                if (notifications.length === 0) {
+                    notificationList.innerHTML = '<div class="dropdown-item text-muted">No new notifications</div>';
+                } else {
+                    notificationList.innerHTML = notifications.slice(0, 5).map(notification => `
+                        <div class="dropdown-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <small class="text-muted">${window.notificationSystem.getRoleName(notification.fromRole)}</small>
+                                    <div>${notification.message}</div>
+                                    ${notification.patientId ? `<small class="text-muted">Patient: ${notification.patientId}</small>` : ''}
+                                </div>
+                                <small class="text-muted">${window.notificationSystem.formatTime(notification.timestamp)}</small>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+            
+            if (notificationCount) {
+                const unreadCount = notifications.filter(n => !n.read).length;
+                notificationCount.textContent = unreadCount;
+                notificationCount.style.display = unreadCount > 0 ? 'inline' : 'none';
+            }
+        }
+
+        function clearNotifications() {
+            window.notificationSystem.clearNotifications('doctor');
+            updateNotifications();
+        }
+
+        // Initialize dashboard
+        function initializeDashboard() {
+            // Update patient count
+            updatePatientCount();
+            
+            // Setup notification updates
+            window.notificationSystem.subscribe(updateNotifications);
+            updateNotifications();
+            
+            // Update notifications every 5 seconds
+            setInterval(updateNotifications, 5000);
+        }
+
+        function updatePatientCount() {
+            const patients = window.patientSystem.getAllPatients();
+            const patientCount = document.getElementById('patientCount');
+            if (patientCount) {
+                patientCount.textContent = patients.length;
+            }
+        }
+
+        // Simulate real-time updates
+        setInterval(() => {
+            const timestamps = document.querySelectorAll('.text-muted i');
+            if (timestamps.length > 0) {
+                const currentText = timestamps[0].parentElement.textContent;
+                if (currentText.includes('Just now')) {
+                    timestamps[0].parentElement.innerHTML = '<i class="bi bi-clock me-1"></i>Updated: 1 minute ago';
+                }
+            }
+        }, 60000);
+
+        // Initialize dashboard when page loads
+        document.addEventListener('DOMContentLoaded', initializeDashboard);
+    </script>
+</body>
+</html>

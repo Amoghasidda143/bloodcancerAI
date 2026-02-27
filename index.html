@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBC Risk Prediction System - Clinical Decision Support</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --medical-blue: #0066cc;
+            --medical-light-blue: #e6f2ff;
+            --medical-green: #28a745;
+            --medical-yellow: #ffc107;
+            --medical-red: #dc3545;
+            --medical-purple: #6f42c1;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-success: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            --gradient-warning: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+            --gradient-danger: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);
+            --shadow-soft: 0 4px 6px rgba(0, 0, 0, 0.07);
+            --shadow-medium: 0 8px 15px rgba(0, 0, 0, 0.1);
+            --shadow-large: 0 15px 35px rgba(0, 0, 0, 0.15);
+            --border-radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .navbar {
+            background: var(--gradient-primary) !important;
+            box-shadow: var(--shadow-medium);
+            backdrop-filter: blur(10px);
+        }
+
+        .medical-header {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 2rem;
+            border-left: 4px solid var(--medical-blue);
+        }
+
+        .card-custom {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-soft);
+            transition: var(--transition);
+            overflow: hidden;
+            background: white;
+        }
+
+        .card-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-large);
+        }
+
+        .card-header {
+            background: var(--gradient-primary) !important;
+            border: none;
+            padding: 1.25rem;
+            font-weight: 600;
+        }
+
+        .btn-predict {
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 600;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .btn-predict:active {
+            transform: translateY(0);
+        }
+
+        .loading-spinner {
+            display: none;
+        }
+
+        /* Risk Score Styling */
+        .risk-score-container {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .risk-score-display {
+            font-size: 3rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .risk-level-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            background: var(--medical-light-blue);
+            color: var(--medical-blue);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        /* Clinical Insights Grid */
+        .clinical-insights-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .insight-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.25rem;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid #e9ecef;
+            transition: var(--transition);
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        .insight-card:nth-child(2) { animation-delay: 0.1s; }
+        .insight-card:nth-child(3) { animation-delay: 0.2s; }
+        .insight-card:nth-child(4) { animation-delay: 0.3s; }
+
+        .insight-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .insight-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            color: var(--medical-blue);
+        }
+
+        .insight-header i {
+            font-size: 1.25rem;
+            margin-right: 0.5rem;
+        }
+
+        .insight-header h6 {
+            margin: 0;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .insight-content {
+            font-size: 0.875rem;
+            line-height: 1.5;
+            color: #495057;
+        }
+
+        .placeholder-text {
+            color: #adb5bd;
+            font-style: italic;
+        }
+
+        /* Component Analysis */
+        .component-analysis {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1.25rem;
+            border: 1px solid #e9ecef;
+        }
+
+        .component-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .component-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .component-label {
+            display: flex;
+            align-items: center;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* Additional UI Elements */
+        .clinical-text {
+            line-height: 1.6;
+            color: #495057;
+        }
+
+        .action-list, .insight-list, .alert-actions {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .action-list li, .insight-list li, .alert-actions li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f1f3f4;
+            font-size: 0.875rem;
+            line-height: 1.4;
+            color: #495057;
+        }
+
+        .action-list li:last-child, .insight-list li:last-child, .alert-actions li:last-child {
+            border-bottom: none;
+        }
+
+        .alert-actions li {
+            color: #856404;
+            font-weight: 500;
+        }
+
+        .alert-actions li i {
+            color: #856404;
+        }
+
+        /* Progress Bar Enhancements */
+        .progress-bar {
+            position: relative;
+            overflow: visible;
+        }
+
+        .progress-bar::after {
+            content: attr(data-label);
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        /* Risk Level Badge Enhancements */
+        .risk-level-badge.bg-success {
+            background: var(--gradient-success) !important;
+            color: white;
+        }
+
+        .risk-level-badge.bg-warning {
+            background: var(--gradient-warning) !important;
+            color: white;
+        }
+
+        .risk-level-badge.bg-danger {
+            background: var(--gradient-danger) !important;
+            color: white;
+        }
+
+        .risk-level-badge.bg-primary {
+            background: var(--gradient-primary) !important;
+            color: white;
+        }
+
+        /* Card Header Enhancements */
+        .card-header.bg-success {
+            background: var(--gradient-success) !important;
+        }
+
+        .card-header.bg-warning {
+            background: var(--gradient-warning) !important;
+        }
+
+        .card-header.bg-danger {
+            background: var(--gradient-danger) !important;
+        }
+
+        /* Insight Card Specific Colors */
+        .insight-summary .insight-header i { color: var(--medical-blue); }
+        .insight-ai .insight-header i { color: var(--medical-purple); }
+        .insight-actions .insight-header i { color: var(--medical-green); }
+        .insight-predictive .insight-header i { color: var(--medical-yellow); }
+
+        /* Responsive Enhancements */
+        @media (max-width: 992px) {
+            .clinical-insights-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .risk-score-display {
+                font-size: 2.5rem;
+            }
+            
+            .component-bars {
+                gap: 0.75rem;
+            }
+            
+            .insight-card {
+                padding: 1rem;
+            }
+        }
+
+        /* Loading State Enhancements */
+        .btn-predict:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-predict .loading-spinner {
+            display: inline-block;
+            margin-left: 0.5rem;
+        }
+
+        /* Form Input Enhancements */
+        .form-control {
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            border-color: var(--medical-blue);
+            box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .form-floating {
+            margin-bottom: 1rem;
+        }
+
+        .form-floating label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .form-floating .form-control:focus ~ label {
+            color: var(--medical-blue);
+        }
+
+        /* Footer Enhancements */
+        footer {
+            background: white !important;
+            border-top: 1px solid #e9ecef;
+            margin-top: 3rem;
+        }
+
+        footer .text-muted {
+            color: #6c757d !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Bootstrap JS -->
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="bi bi-heart-pulse-fill me-2"></i>
+                <strong>CBC Risk Prediction System</strong>
+            </a>
+            <div class="ms-auto">
+                <span class="navbar-text">
+                    <i class="bi bi-hospital me-1"></i>
+                    Clinical Decision Support Tool
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Header -->
+        <div class="medical-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="mb-1">
+                        <i class="bi bi-clipboard2-pulse me-2 text-primary"></i>
+                        Complete Blood Count Risk Assessment
+                    </h2>
+                    <p class="text-muted mb-0">
+                        AI-powered hematological risk prediction using machine learning, trend analysis, and clinical symptom extraction
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="badge bg-primary p-2">
+                        <i class="bi bi-shield-check me-1"></i>
+                        HIPAA Compliant
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Input Form Section -->
+            <div class="col-lg-6 mb-4">
+                <div class="card card-custom">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-clipboard-data me-2"></i>
+                            Patient CBC Data
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="predictionForm">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="wbc" step="0.1" min="0" max="50" required>
+                                        <label for="wbc">WBC (×10⁹/L)</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="rbc" step="0.1" min="0" max="10" required>
+                                        <label for="rbc">RBC (×10¹²/L)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="hemoglobin" step="0.1" min="0" max="25" required>
+                                        <label for="hemoglobin">Hemoglobin (g/dL)</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="platelets" step="1" min="0" max="1000" required>
+                                        <label for="platelets">Platelets (×10⁹/L)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="mcv" step="1" min="50" max="150" required>
+                                        <label for="mcv">MCV (fL)</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="age" min="0" max="150" required>
+                                        <label for="age">Age (years)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <textarea class="form-control" id="clinicalNotes" style="height: 100px" 
+                                              placeholder="Enter clinical observations, symptoms, doctor notes..."></textarea>
+                                    <label for="clinicalNotes">Clinical Notes</label>
+                                </div>
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="button" id="predictBtn" onclick="predict()" class="btn btn-primary btn-predict">
+                                    <i class="bi bi-cpu me-2"></i>
+                                    <span class="btn-text">Predict Risk</span>
+                                    <div class="spinner-border spinner-border-sm loading-spinner ms-2" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="col-lg-6 mb-4">
+                <div class="card card-custom results-section" id="resultsSection" style="display: block;">
+                    <div class="card-header" id="resultsHeader">
+                        <h5 class="mb-0">
+                            <i class="bi bi-heart-pulse me-2"></i>
+                            AI Clinical Decision Support
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Risk Score Display -->
+                        <div class="text-center mb-4">
+                            <div class="risk-score-container">
+                                <div class="risk-score-display" id="riskScore">Risk: ___</div>
+                                <div class="risk-level-badge" id="riskLevel">After Predict Risk</div>
+                            </div>
+                        </div>
+
+                        <!-- Clinical Insights Grid -->
+                        <div id="clinicalInsights" class="clinical-insights-container">
+                            <!-- Clinical Summary -->
+                            <div class="insight-card insight-summary">
+                                <div class="insight-header">
+                                    <i class="bi bi-clipboard2-pulse"></i>
+                                    <h6>Clinical Summary</h6>
+                                </div>
+                                <div class="insight-content">
+                                    <div class="placeholder-text">Complete the form and click "Predict Risk" to see results</div>
+                                </div>
+                            </div>
+
+                            <!-- AI Interpretation -->
+                            <div class="insight-card insight-ai">
+                                <div class="insight-header">
+                                    <i class="bi bi-cpu"></i>
+                                    <h6>AI Interpretation</h6>
+                                </div>
+                                <div class="insight-content">
+                                    <div class="placeholder-text">AI insights will appear here</div>
+                                </div>
+                            </div>
+
+                            <!-- Clinical Actions -->
+                            <div class="insight-card insight-actions">
+                                <div class="insight-header">
+                                    <i class="bi bi-shield-check"></i>
+                                    <h6>Clinical Actions</h6>
+                                </div>
+                                <div class="insight-content">
+                                    <div class="placeholder-text">Recommended actions will appear here</div>
+                                </div>
+                            </div>
+
+                            <!-- Predictive Insights -->
+                            <div class="insight-card insight-predictive">
+                                <div class="insight-header">
+                                    <i class="bi bi-graph-up-arrow"></i>
+                                    <h6>Predictive Insights</h6>
+                                </div>
+                                <div class="insight-content">
+                                    <div class="placeholder-text">Risk trajectory predictions will appear here</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Component Analysis -->
+                        <div class="component-analysis" id="componentBreakdown" style="display: block;">
+                            <h6 class="mb-3">Component Analysis</h6>
+                            <div class="component-bars">
+                                <div class="component-bar">
+                                    <div class="component-label">
+                                        <i class="bi bi-cpu"></i>
+                                        <span>ML Analysis</span>
+                                    </div>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-primary" id="mlBar" style="width: 0%">___%</div>
+                                    </div>
+                                </div>
+                                <div class="component-bar">
+                                    <div class="component-label">
+                                        <i class="bi bi-graph-up"></i>
+                                        <span>Trend Analysis</span>
+                                    </div>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-info" id="trendBar" style="width: 0%">___%</div>
+                                    </div>
+                                </div>
+                                <div class="component-bar">
+                                    <div class="component-label">
+                                        <i class="bi bi-chat-dots"></i>
+                                        <span>Symptom Analysis</span>
+                                    </div>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-warning" id="symptomBar" style="width: 0%">___%</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Risk Alert Card -->
+                <div class="card card-custom mt-3" id="highRiskAlert" style="display: block;">
+                    <div class="card-body alert-status">
+                        <div class="alert-header">
+                            <i class="bi bi-shield-exclamation-triangle"></i>
+                            <h6>Risk Alert Status</h6>
+                        </div>
+                        <div class="alert-content">
+                            <div class="placeholder-text">Clinical recommendations will appear here after prediction</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-light mt-5 py-4">
+        <div class="container text-center">
+            <p class="text-muted mb-0">
+                <i class="bi bi-shield-check me-1"></i>
+                Clinical Decision Support System - Not for primary diagnosis
+            </p>
+            <small class="text-muted">
+                Always consult with qualified healthcare professionals for medical decisions
+            </small>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script>
+        let riskChart = null;
+
+        // Predict function
+        async function predict() {
+            console.log('Predict function called');
+            
+            // Show loading state
+            showLoading(true);
+            
+            // Collect form data
+            const formData = {
+                patient_id: `PATIENT_${Date.now()}`,
+                age: parseInt(document.getElementById('age').value),
+                current_cbc: {
+                    wbc: parseFloat(document.getElementById('wbc').value),
+                    rbc: parseFloat(document.getElementById('rbc').value),
+                    hemoglobin: parseFloat(document.getElementById('hemoglobin').value),
+                    platelets: parseFloat(document.getElementById('platelets').value),
+                    mcv: parseFloat(document.getElementById('mcv').value)
+                },
+                clinical_notes: document.getElementById('clinicalNotes').value || null
+            };
+
+            try {
+                console.log('Sending request to API with data:', formData);
+                
+                const response = await fetch('http://localhost:8000/predict', {
+                    method: 'POST',
+                    mode: 'cors',  // Enable CORS
+                    cache: 'no-cache',  // Prevent caching
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Error response:', errorText);
+                    showLoading(false);
+                    showError(`API Error: ${response.status} - ${errorText}`);
+                    return;
+                }
+
+                const result = await response.json();
+                console.log('Success response:', result);
+                
+                showLoading(false);
+                displayResults(result);
+                
+            } catch (error) {
+                console.error('Fetch error:', error);
+                showLoading(false);
+                
+                // Handle specific browser errors
+                if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                    showError('Network Error: Unable to connect to API. Please check:\n1. API server is running on localhost:8000\n2. No firewall blocking the connection\n3. Browser allows localhost connections');
+                } else if (error.name === 'NetworkError') {
+                    showError('Network Error: Connection blocked. Check browser security settings and ensure API is accessible.');
+                } else {
+                    showError(`Connection Error: ${error.message}`);
+                }
+            }
+        }
+
+        function showLoading(show) {
+            const spinner = document.querySelector('.loading-spinner');
+            const buttonText = document.querySelector('.btn-text');
+            const predictButton = document.getElementById('predictBtn');
+            
+            if (show) {
+                spinner.style.display = 'inline-block';
+                buttonText.textContent = 'Analyzing...';
+                predictButton.disabled = true;
+            } else {
+                spinner.style.display = 'none';
+                buttonText.textContent = 'Predict Risk';
+                predictButton.disabled = false;
+            }
+        }
+
+        function displayResults(result) {
+            console.log('=== CLINICAL DECISION SUPPORT RESULTS ===');
+            console.log('Result data:', result);
+            
+            // Check if result is valid
+            if (!result || typeof result !== 'object') {
+                console.error('Invalid result data:', result);
+                showError('Invalid response received from server');
+                return;
+            }
+            
+            const resultsSection = document.getElementById('resultsSection');
+            const riskScore = document.getElementById('riskScore');
+            const riskLevel = document.getElementById('riskLevel');
+            const resultsHeader = document.getElementById('resultsHeader');
+            const highRiskAlert = document.getElementById('highRiskAlert');
+
+            // Show results section
+            if (resultsSection) {
+                resultsSection.style.display = 'block';
+            }
+
+            // Update risk score with animation
+            if (riskScore && result.final_risk_score !== undefined) {
+                riskScore.textContent = result.final_risk_score.toFixed(3);
+                riskScore.style.animation = 'none';
+                setTimeout(() => {
+                    riskScore.style.animation = 'fadeInUp 0.6s ease-out';
+                }, 10);
+            }
+            
+            // Update risk level with appropriate styling
+            if (riskLevel && result.risk_level) {
+                riskLevel.textContent = result.risk_level + ' Risk';
+                riskLevel.className = `risk-level-badge ${getRiskLevelClass(result.risk_level)}`;
+            }
+
+            // Update header color
+            if (resultsHeader) {
+                resultsHeader.className = `card-header ${getRiskLevelClass(result.risk_level)} text-white`;
+            }
+
+            // Update Clinical Summary
+            const summaryCard = document.querySelector('.insight-summary .insight-content');
+            if (summaryCard && result.clinical_summary) {
+                summaryCard.innerHTML = `<div class="clinical-text">${result.clinical_summary}</div>`;
+                summaryCard.classList.remove('placeholder-text');
+            }
+
+            // Update AI Interpretation
+            const aiCard = document.querySelector('.insight-ai .insight-content');
+            if (aiCard && result.ai_interpretation) {
+                aiCard.innerHTML = `<div class="clinical-text">${result.ai_interpretation}</div>`;
+                aiCard.classList.remove('placeholder-text');
+            }
+
+            // Update Clinical Actions
+            const actionsCard = document.querySelector('.insight-actions .insight-content');
+            if (actionsCard && result.clinical_actions && result.clinical_actions.length > 0) {
+                actionsCard.innerHTML = `
+                    <ul class="action-list">
+                        ${result.clinical_actions.slice(0, 4).map(action => `<li>${action}</li>`).join('')}
+                    </ul>
+                `;
+                actionsCard.classList.remove('placeholder-text');
+            }
+
+            // Update Predictive Insights
+            const predictiveCard = document.querySelector('.insight-predictive .insight-content');
+            if (predictiveCard && result.predictive_insights && result.predictive_insights.length > 0) {
+                predictiveCard.innerHTML = `
+                    <ul class="insight-list">
+                        ${result.predictive_insights.slice(0, 3).map(insight => `<li>${insight}</li>`).join('')}
+                    </ul>
+                `;
+                predictiveCard.classList.remove('placeholder-text');
+            }
+
+            // Update Component Analysis Bars
+            if (result.component_scores) {
+                updateComponentBars(result.component_scores);
+            }
+
+            // Show high risk alert if needed
+            if (highRiskAlert) {
+                const alertContent = highRiskAlert.querySelector('.alert-content');
+                if (result.risk_level === 'High' && result.clinical_actions && alertContent) {
+                    alertContent.innerHTML = `
+                        <ul class="alert-actions">
+                            ${result.clinical_actions.slice(0, 3).map(action => `<li><i class="bi bi-exclamation-triangle me-2"></i>${action}</li>`).join('')}
+                        </ul>
+                    `;
+                    highRiskAlert.style.display = 'block';
+                } else if (result.risk_level !== 'High') {
+                    highRiskAlert.style.display = 'none';
+                }
+            }
+
+            // Scroll to results with smooth animation
+            if (resultsSection) {
+                setTimeout(() => {
+                    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 300);
+            }
+        }
+
+        function updateComponentBars(scores) {
+            // Update ML Analysis Bar
+            const mlBar = document.getElementById('mlBar');
+            if (mlBar && scores.ml_prediction !== undefined) {
+                const percentage = (scores.ml_prediction * 100).toFixed(1);
+                mlBar.style.width = percentage + '%';
+                mlBar.textContent = percentage + '%';
+            }
+
+            // Update Trend Analysis Bar
+            const trendBar = document.getElementById('trendBar');
+            if (trendBar && scores.trend_analysis !== undefined) {
+                const percentage = (scores.trend_analysis * 100).toFixed(1);
+                trendBar.style.width = percentage + '%';
+                trendBar.textContent = percentage + '%';
+            }
+
+            // Update Symptom Analysis Bar
+            const symptomBar = document.getElementById('symptomBar');
+            if (symptomBar && scores.symptom_analysis !== undefined) {
+                const percentage = (scores.symptom_analysis * 100).toFixed(1);
+                symptomBar.style.width = percentage + '%';
+                symptomBar.textContent = percentage + '%';
+            }
+        }
+
+        function getRiskLevelClass(level) {
+            switch(level) {
+                case 'Low': return 'bg-success';
+                case 'Medium': return 'bg-warning';
+                case 'High': return 'bg-danger';
+                default: return 'bg-primary';
+            }
+        }
+
+        function getRiskScoreClass(level) {
+            switch(level) {
+                case 'Low': return 'risk-low';
+                case 'Medium': return 'risk-medium';
+                case 'High': return 'risk-high';
+                default: return '';
+            }
+        }
+
+        function createRiskChart(componentScores) {
+            const ctx = document.getElementById('riskChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (riskChart) {
+                riskChart.destroy();
+            }
+
+            riskChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['ML Prediction', 'Trend Analysis', 'Symptom Analysis'],
+                    datasets: [{
+                        label: 'Risk Components',
+                        data: [
+                            componentScores.ml_prediction,
+                            componentScores.trend_analysis,
+                            componentScores.symptom_analysis
+                        ],
+                        backgroundColor: 'rgba(0, 102, 204, 0.2)',
+                        borderColor: 'rgba(0, 102, 204, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(0, 102, 204, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(0, 102, 204, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 1,
+                            ticks: {
+                                stepSize: 0.2
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function showError(message) {
+            const interpretation = document.getElementById('interpretationText');
+            const alertDiv = document.getElementById('riskInterpretation');
+            alertDiv.className = 'alert alert-danger';
+            alertDiv.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>${message}`;
+        }
+
+        // Add input validation
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.value < 0) this.value = 0;
+                if (this.max && this.value > parseFloat(this.max)) this.value = this.max;
+            });
+        });
+    </script>
+</body>
+</html>

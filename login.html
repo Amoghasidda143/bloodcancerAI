@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Hematological Risk Monitoring</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --medical-blue: #0066cc;
+            --medical-light-blue: #e6f2ff;
+            --medical-green: #28a745;
+            --medical-yellow: #ffc107;
+            --medical-red: #dc3545;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --shadow-soft: 0 4px 6px rgba(0, 0, 0, 0.07);
+            --shadow-medium: 0 8px 15px rgba(0, 0, 0, 0.1);
+            --border-radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-container {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-medium);
+            padding: 3rem;
+            max-width: 500px;
+            width: 100%;
+            margin: 2rem;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header h1 {
+            color: var(--medical-blue);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-header p {
+            color: #6c757d;
+            margin-bottom: 0;
+        }
+
+        .role-card {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            background: white;
+        }
+
+        .role-card:hover {
+            border-color: var(--medical-blue);
+            box-shadow: var(--shadow-soft);
+            transform: translateY(-2px);
+        }
+
+        .role-card.selected {
+            border-color: var(--medical-blue);
+            background: var(--medical-light-blue);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .role-icon {
+            font-size: 2rem;
+            color: var(--medical-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .role-title {
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 0.25rem;
+        }
+
+        .role-description {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-bottom: 0;
+        }
+
+        .role-card.selected {
+            border-color: var(--medical-blue);
+            background: linear-gradient(135deg, #e6f2ff, #f0f8ff);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 102, 204, 0.2);
+        }
+
+        .role-card.selected .role-icon {
+            color: #0056b3;
+            transform: scale(1.1);
+        }
+
+        .role-card.selected .role-title {
+            color: #0056b3;
+            font-weight: 700;
+        }
+
+        .role-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-medium);
+            border-color: var(--medical-blue);
+        }
+
+        .login-btn {
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 600;
+            width: 100%;
+            transition: var(--transition);
+        }
+
+        .login-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .login-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .hospital-branding {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .hospital-branding i {
+            font-size: 3rem;
+            color: var(--medical-blue);
+            margin-bottom: 1rem;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .role-card {
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        .role-card:nth-child(2) { animation-delay: 0.1s; }
+        .role-card:nth-child(3) { animation-delay: 0.2s; }
+        .role-card:nth-child(4) { animation-delay: 0.3s; }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="hospital-branding">
+            <i class="bi bi-heart-pulse-fill"></i>
+            <h2>AI Hematological Risk Monitoring</h2>
+            <p class="text-muted">Intelligent Clinical Decision Support System</p>
+        </div>
+
+        <div class="login-header">
+            <h3>Select Your Role</h3>
+            <p>Choose your role to access the appropriate dashboard</p>
+        </div>
+
+        <div class="role-selection">
+            <div class="role-card" data-role="doctor" onclick="selectRole('doctor')">
+                <div class="role-icon">
+                    <i class="bi bi-stethoscope"></i>
+                </div>
+                <div class="role-title">Doctor</div>
+                <div class="role-description">Access clinical decision support, patient CBC analysis, and treatment recommendations</div>
+            </div>
+
+            <div class="role-card" data-role="lab" onclick="selectRole('lab')">
+                <div class="role-icon">
+                    <i class="bi bi-microscope"></i>
+                </div>
+                <div class="role-title">Lab Consultant</div>
+                <div class="role-description">Review lab results, monitor trends, and escalate critical findings to physicians</div>
+            </div>
+
+            <div class="role-card" data-role="patient" onclick="selectRole('patient')">
+                <div class="role-icon">
+                    <i class="bi bi-person"></i>
+                </div>
+                <div class="role-title">Patient</div>
+                <div class="role-description">Access your personal health reports and test results securely</div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary login-btn mt-3" id="loginBtn" onclick="login()" disabled>
+            <i class="bi bi-box-arrow-in-right me-2"></i>
+            Continue to Dashboard
+        </button>
+
+        <div class="text-center mt-3">
+            <small class="text-muted">
+                <i class="bi bi-shield-check me-1"></i>
+                Secure Healthcare System - HIPAA Compliant
+            </small>
+        </div>
+    </div>
+
+    <script>
+        let selectedRole = null;
+
+        function selectRole(role) {
+            // Remove previous selection
+            document.querySelectorAll('.role-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Add selection to clicked card
+            document.querySelector(`[data-role="${role}"]`).classList.add('selected');
+            selectedRole = role;
+            
+            // Enable login button
+            document.getElementById('loginBtn').disabled = false;
+        }
+
+        function login() {
+            if (!selectedRole) return;
+            
+            // For patient role, redirect to patient login page
+            if (selectedRole === 'patient') {
+                window.location.href = 'patient_login.html';
+                return;
+            }
+            
+            // Simulate authentication for other roles
+            const loginBtn = document.getElementById('loginBtn');
+            loginBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Authenticating...';
+            loginBtn.disabled = true;
+            
+            // Redirect to appropriate dashboard
+            setTimeout(() => {
+                switch(selectedRole) {
+                    case 'doctor':
+                        window.location.href = 'doctor_dashboard.html';
+                        break;
+                    case 'lab':
+                        window.location.href = 'lab_dashboard.html';
+                        break;
+                }
+            }, 1500);
+        }
+
+        // Add keyboard support
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && selectedRole && !document.getElementById('loginBtn').disabled) {
+                login();
+            }
+        });
+    </script>
+</body>
+</html>
